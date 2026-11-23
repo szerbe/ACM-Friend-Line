@@ -4,6 +4,7 @@ import Home from './Pages/Home';
 import Watchlist from './Pages/Watchlist';
 import './App.css';
 import StockAnalysis from './Pages/StockAnalysis';
+
 function App() {
   return (
     <Router>

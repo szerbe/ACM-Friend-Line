@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router";
 import { getWatchlist, saveWatchlist, STOCKS } from "../utils/Watchlist";
 import { fetchStockAnalysis, isValidTicker, normalizeTicker } from "../utils/stockApi";
 import type { StockAnalysisData } from "../utils/stockApi";
+import Stockchart from "../components/Stockchart";
 
 type AnalysisRequest =
   | { status: "loading" }
@@ -66,6 +67,8 @@ function StockDetails({ ticker }: { ticker: string }) {
           Pin stock
         </button>
       </div>
+      <Stockchart />
+
 
       {request.status === "failed" ? (
         <div className="empty-state">
@@ -108,12 +111,14 @@ function StockAnalysis() {
   return (
     <main className="page">
       <Link className="back-link" to="/"><span aria-hidden="true">←</span> Home</Link>
+      
       {isValidTicker(symbol) ? (
         <StockDetails key={symbol} ticker={symbol} />
       ) : (
         <div className="page-heading">
           <h1>Invalid stock ticker</h1>
           <p>Return home to look up a stock.</p>
+
         </div>
       )}
     </main>
