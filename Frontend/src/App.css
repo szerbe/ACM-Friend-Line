@@ -367,44 +367,60 @@
 }
 
 .stock-chart-container {
-  width: 100%;
-  padding: 24px;
-  background: #1b2232;
-  border: 1px solid #303b50;
-  border-radius: 16px;
-  margin-top: 24px;
-  color: #eef2ff;
-  box-sizing: border-box;
+  min-width: 0;
+  padding: clamp(16px, 3vw, 24px);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  margin-bottom: 16px;
 }
 
 .stock-chart-header {
-  margin-bottom: 20px;
-}
-
-.stock-chart-header h2 {
-  margin: 0;
-  font-size: 22px;
-  color: #eef2ff;
-}
-
-.stock-chart-header p {
-  color: #9caec8;
-  margin-top: 6px;
-}
-
-.stock-chart {
-  width: 100%;
-  height: 350px;
-  position: relative;
-}
-
-.chart-placeholder {
-  position: absolute;
-  inset: 0;
   display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.stock-chart-header h2 { font-size: 1.35rem; }
+.stock-chart-header p { margin-top: 6px; color: var(--muted); font-size: 0.875rem; }
+.stock-chart-header .chart-eyebrow {
+  margin: 0 0 8px;
+  font-size: 0.6875rem;
+  letter-spacing: 0.12em;
+  font-weight: 650;
+}
+
+.chart-summary { display: grid; gap: 4px; text-align: right; }
+.chart-summary strong { font-size: 1.65rem; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; }
+.chart-change { color: var(--accent); font-size: 0.8125rem; }
+.chart-change-negative { color: var(--error); }
+.stock-chart { width: 100%; height: clamp(240px, 40vw, 340px); }
+.chart-state {
+  min-height: 260px;
+  display: flex;
+  flex-direction: column;
   justify-content: center;
   align-items: center;
-  color: #9caec8;
-  z-index: 1;
-  pointer-events: none;
+  gap: 12px;
+  text-align: center;
+  color: var(--muted);
+}
+.chart-state > span:not(.chart-loading-mark) { font-size: 0.875rem; }
+.chart-loading-mark { width: 36px; height: 3px; border-radius: 2px; background: var(--accent); }
+.chart-footer {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 16px;
+  margin-top: 12px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+@media (max-width: 560px) {
+  .chart-summary { text-align: left; }
 }

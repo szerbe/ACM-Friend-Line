@@ -1,4 +1,12 @@
-# React + TypeScript + Vite
+# Stock sentiment frontend
+
+Run `npm run dev` to start both Flask (port 5051) and Vite. Keep that terminal
+open while using the app. The launcher uses `Backend/venv` or `Backend/.venv`
+when available; install `Backend/requirements.txt` there first. Alpaca credentials
+are loaded from `Backend/.env` by Flask. To run only Vite, use
+`npm run dev:frontend` and start Flask separately.
+
+## Frontend tooling
 
 This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
 

@@ -16,7 +16,7 @@ const priceFormat = new Intl.NumberFormat(undefined, {
 });
 
 const metrics = [
-  { field: "stock_price", label: "Stock price", empty: "Price unavailable." },
+  { field: "stock_price", label: "Latest daily close (USD)", empty: "Price unavailable." },
   { field: "market_sentiment", label: "Market sentiment", empty: "Sentiment unavailable." },
   { field: "ai_projection", label: "AI projection", empty: "No projection available yet." },
 ] as const;
@@ -67,7 +67,13 @@ function StockDetails({ ticker }: { ticker: string }) {
           Pin stock
         </button>
       </div>
-      <Stockchart />
+      <Stockchart
+        ticker={ticker}
+        history={request.status === "loaded" ? request.data.history : null}
+        loading={request.status === "loading"}
+        error={request.status === "loaded" ? request.data.errors.history : request.status === "failed" ? request.message : undefined}
+        onRetry={retry}
+      />
 
 
       {request.status === "failed" ? (

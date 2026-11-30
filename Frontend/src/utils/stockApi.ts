@@ -1,10 +1,22 @@
-type StockField = "stock_price" | "market_sentiment" | "ai_projection";
+type StockField = "stock_price" | "market_sentiment" | "ai_projection" | "history";
+
+export type StockHistory = {
+  points: { date: string; actualPrice: number }[];
+  timeframe: "1Day";
+  period_days: number;
+  feed: "iex" | "sip";
+  currency: string;
+  adjustment: "split";
+  start: string;
+  end: string;
+};
 
 export type StockAnalysisData = {
   ticker: string;
   stock_price: number | null;
   market_sentiment: string | null;
   ai_projection: string | null;
+  history: StockHistory | null;
   errors: Partial<Record<StockField, string>>;
 };
 
