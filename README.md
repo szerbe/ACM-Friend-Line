@@ -22,4 +22,9 @@ Datasets/packages
 - ALPACA API
   
 APIs
- - FastAPI
+ - Flask (React calls `/api/stocks/<ticker>`)
+
+Historical prices come from Alpaca through Flask. See
+[backend setup](Backend/FLASKAPI.md) for server-side credentials and local startup.
+The chart shows completed, split-adjusted daily closes over 90 calendar days.
+The FiQA text-sentiment model has no price-bar training interval to match.

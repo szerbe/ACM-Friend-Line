@@ -1,10 +1,46 @@
 # Stock API
 
-A Flask API for the React frontend. All backend integration points live in
-`flaskapi.py`: implement `get_stock_price`, `get_market_sentiment`, and
-`get_ai_projection` as your data sources become available. Each receives an
-uppercase ticker. The starter functions return `None`; no sample prices or AI
-predictions are generated.
+A Flask API for the React frontend. `alpacaapi.py` retrieves historical prices;
+`flaskapi.py` includes them in the existing stock-analysis response. Sentiment
+and AI projection providers remain integration points receiving an uppercase
+ticker. No sample prices or AI predictions are generated.
+
+## Configure Alpaca history
+
+Set `APCA_API_KEY_ID` and `APCA_API_SECRET_KEY` in `Backend/.env`, or export them
+in the shell that starts Flask. Credentials remain on the
+server; never put them in frontend source or `VITE_` variables.
+`Backend/.env.example` lists the settings. Flask startup automatically loads the
+backend's `.env` file without overriding existing environment variables:
+
+```sh
+cd Backend
+cp .env.example .env
+# Edit .env with your credentials, then:
+venv/bin/python flaskapi.py
+```
+
+The default `ALPACA_DATA_FEED=iex` uses Investors Exchange prices, rather than
+consolidated all-exchange prices. Set `sip` only if your account supports the
+requested historical data. Data comes from Alpaca's read-only market-data host,
+not its trading API. Each request has a 10-second timeout; pagination is followed
+and incomplete/malformed results are rejected. Missing credentials, access
+errors, rate limits, and network failures become safe `errors.history` messages.
+
+The current model trains on FiQA sentences and continuous sentiment scores, not
+price bars. It has **no price sampling interval or dated training window** to
+match. The chart therefore explicitly defaults to `1Day` bars over the previous
+90 calendar days, excluding today's incomplete bar using New York midnight.
+These chart defaults are defined in `alpacaapi.py`, independently of training.
+Prices are split-adjusted USD closes. No forecast series is invented.
+
+`GET /api/stocks/AAPL` now also returns `history`, containing `points` (objects
+with `date` and `actualPrice`), `timeframe`, `period_days`, `feed`, `currency`,
+`adjustment`, `start`, and `end`. Empty history has an empty `points` array;
+failed history is `null` with an `errors.history` message. If no separate price
+provider supplies a price, `stock_price` uses the final history close. The UI
+labels this as the latest daily close, not a live quote. The chart consumes this
+same response through the existing Vite proxy/API base URL and supports retries.
 
 ## Run locally
 
@@ -18,10 +54,11 @@ python -m pip install -r requirements.txt
 python flaskapi.py
 ```
 
-The API runs at `http://127.0.0.1:5000`. For development with automatic reload:
+The API runs at `http://127.0.0.1:5051`, avoiding macOS AirPlay's port 5000.
+For development with automatic reload:
 
 ```sh
-python -m flask --app flaskapi run --debug
+python -m flask --app flaskapi run --debug --port 5051
 ```
 
 ## Endpoints
@@ -31,7 +68,7 @@ python -m flask --app flaskapi run --debug
   and uppercased; letters, numbers, dots, and hyphens are supported, up to 20
   characters, beginning with a letter or number (for example `BRK.B`).
 
-Initial response, before connecting your backend functions:
+Response without Alpaca credentials or connected sentiment providers:
 
 ```json
 {
@@ -39,7 +76,10 @@ Initial response, before connecting your backend functions:
   "stock_price": null,
   "market_sentiment": null,
   "ai_projection": null,
-  "errors": {}
+  "history": null,
+  "errors": {
+    "history": "Price history is not configured. Add Alpaca credentials on the server."
+  }
 }
 ```
 
@@ -51,9 +91,9 @@ existing fields consistent for frontend callers.
 
 Provider exceptions and invalid return types leave that field `null` and add a
 generic message under `errors[field_name]`; successful fields are preserved.
-Provider failures are logged on the server. Responses use HTTP 200 for complete,
+Unexpected provider failures are logged on the server. Responses use HTTP 200 for complete,
 pending, and partially available results, 400 for invalid tickers, and 502 if all
-three providers fail. Unknown routes and unsupported methods return JSON errors
+three original providers fail and history is unavailable. Unknown routes and unsupported methods return JSON errors
 with the appropriate HTTP status.
 
 Keep future credentials in environment variables. Set timeouts on any outgoing
@@ -61,14 +101,22 @@ HTTP or AI requests inside your provider functions.
 
 ## Run the frontend
 
-Leave Flask running. In a second terminal, open `Frontend` and run:
+After installing the backend requirements and frontend packages, open `Frontend`
+and run:
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Vite forwards `/api` requests to Flask on port 5000 during development and
+This command starts Flask on port 5051, waits for its health check, then starts
+Vite. If Flask is already running, it reuses that server and starts a replacement
+if the existing server stops. Keep the terminal open;
+Ctrl+C stops servers started by this command. `npm run dev:frontend` starts only
+Vite if you prefer to run Flask separately. Restart an older Vite-only session
+with `npm run dev` to use the combined launcher.
+
+Vite forwards `/api` requests to Flask on port 5051 during development and
 preview. The stock analysis page reads all three fields, with separate messages
 for missing data and provider errors. It displays prices in the quote currency
 without a currency symbol because the API does not supply a currency code.

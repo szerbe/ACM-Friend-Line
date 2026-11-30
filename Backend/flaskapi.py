@@ -3,10 +3,15 @@
 import math
 import os
 import re
+from pathlib import Path
 
+from dotenv import load_dotenv
 from flask import Flask, jsonify
 from flask_cors import CORS
 from werkzeug.exceptions import HTTPException
+from alpacaapi import AlpacaError, get_stock_history
+
+load_dotenv(Path(__file__).with_name(".env"), override=False)
 
 
 def get_stock_price(ticker: str) -> float | None:
@@ -82,9 +87,21 @@ def create_app() -> Flask:
                 app.logger.exception("Could not fetch %s for %s", field, symbol)
                 result["errors"][field] = "Data is temporarily unavailable."
 
+        result["history"] = None
+        try:
+            result["history"] = get_stock_history(symbol)
+            points = result["history"]["points"]
+            if result["stock_price"] is None and "stock_price" not in result["errors"] and points:
+                result["stock_price"] = points[-1]["actualPrice"]
+        except AlpacaError as error:
+            result["errors"]["history"] = str(error)
+        except Exception:
+            app.logger.exception("Could not fetch price history for %s", symbol)
+            result["errors"]["history"] = "Price history is temporarily unavailable."
+
         # A null value without an error means the provider has no data yet.
         # If every provider fails, signal an upstream failure to API clients.
-        status = 502 if len(result["errors"]) == len(providers) else 200
+        status = 502 if all(field in result["errors"] for field in providers) and result["history"] is None else 200
         return jsonify(result), status
 
     @app.errorhandler(HTTPException)
@@ -108,4 +125,4 @@ def create_app() -> Flask:
 app = create_app()
 
 if __name__ == "__main__":
-    app.run(host="127.0.0.1", port=int(os.getenv("PORT", "5000")))
+    app.run(host="127.0.0.1", port=int(os.getenv("PORT", "5051")))
